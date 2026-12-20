@@ -68,6 +68,8 @@ mod shortcuts;
 #[cfg(feature = "spelling")]
 pub mod spelling;
 mod system;
+#[cfg(feature = "tray")]
+mod tray_tip;
 mod view;
 #[cfg(feature = "webview-drive")]
 mod webcall;

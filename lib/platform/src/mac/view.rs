@@ -41,6 +41,8 @@ use objc2_quartz_core::{
 	CAMetalLayer,
 };
 
+#[cfg(feature = "tray")]
+use super::tray_tip::TrayTip;
 use super::{
 	Post as _,
 	a11y::Accessibility,
@@ -340,6 +342,9 @@ pub struct ViewIvars {
 	/// The window's status item.
 	#[cfg(feature = "tray")]
 	tray: RefCell<Option<Retained<NSStatusItem>>>,
+	/// The status button's hover tracking, removed before the item.
+	#[cfg(feature = "tray")]
+	tray_tip: RefCell<Option<TrayTip>>,
 	/// The AccessKit adapter exposing the app's accessibility tree.
 	accessibility: Accessibility,
 	/// The system drag over the view and the app's answer to it.
@@ -429,6 +434,8 @@ impl ViewIvars {
 			popup_late: RefCell::new(None),
 			#[cfg(feature = "tray")]
 			tray: RefCell::new(None),
+			#[cfg(feature = "tray")]
+			tray_tip: RefCell::new(None),
 			accessibility: Accessibility::new(),
 			drop_target: DropTarget::new(),
 			drag_source: Cell::new(None),
@@ -861,8 +868,11 @@ define_class!(
 
 		#[cfg(feature = "tray")]
 		#[unsafe(method(stencilTrayClick:))]
-		fn tray_click(&self, _sender: Option<&AnyObject>) {
-			self.dispatch(Event::TrayClick);
+		 fn tray_click(&self, _sender: Option<&AnyObject>) {
+			 if let Some(tip) = self.ivars().tray_tip.borrow().as_ref() {
+				 tip.dismiss();
+			 }
+			 self.dispatch(Event::TrayClick);
 		}
 
 		#[unsafe(method(stencilDisplayTick:))]
@@ -2105,6 +2115,7 @@ impl StencilView {
 	pub(crate) fn set_tray(&self, tray: Option<&Tray>) {
 		let iv = self.ivars();
 		let Some(tray) = tray else {
+			iv.tray_tip.take();
 			if let Some(item) = iv.tray.take() {
 				NSStatusBar::systemStatusBar().removeStatusItem(&item);
 			}
@@ -2130,13 +2141,7 @@ impl StencilView {
 			(true, true) => NSCellImagePosition::ImageOnly,
 			(false, _) => NSCellImagePosition::NoImage,
 		});
-		// Setting a tool tip, even the same, has AppKit drop the one it
-		// shows without hiding its window: from a menu bar item of an app
-		// in the background that window then floats above every app.
-		let shown = button.toolTip().map(|t| t.to_string());
-		if shown.as_deref() != tray.tooltip.as_deref() {
-			button.setToolTip(tray.tooltip.as_deref().map(NSString::from_str).as_deref());
-		}
+		TrayTip::set(&mut iv.tray_tip.borrow_mut(), &button, tray.tooltip.as_deref());
 		let built = tray
 			.menu
 			.as_ref()

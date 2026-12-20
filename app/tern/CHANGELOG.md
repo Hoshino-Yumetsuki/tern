@@ -20,6 +20,7 @@ versions (`src/changelog.rs`).
 ### Fixed
 
 - Scrolling or animating a view with finely detailed vector graphics could make Tern stutter
+ - On macOS 27, the tooltip could follow the pointer over other apps after you moved away from Tern's menu bar icon
 
 
 ## 1.0.0
