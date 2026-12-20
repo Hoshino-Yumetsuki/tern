@@ -868,11 +868,11 @@ define_class!(
 
 		#[cfg(feature = "tray")]
 		#[unsafe(method(stencilTrayClick:))]
-		 fn tray_click(&self, _sender: Option<&AnyObject>) {
-			 if let Some(tip) = self.ivars().tray_tip.borrow().as_ref() {
-				 tip.dismiss();
-			 }
-			 self.dispatch(Event::TrayClick);
+		fn tray_click(&self, _sender: Option<&AnyObject>) {
+			if let Some(tip) = self.ivars().tray_tip.borrow().as_ref() {
+				tip.dismiss();
+			}
+			self.dispatch(Event::TrayClick);
 		}
 
 		#[unsafe(method(stencilDisplayTick:))]
