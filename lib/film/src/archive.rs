@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use stencil_color::Rgba8;
 use stencil_gfx as gfx;
 use stencil_hash::{HashMap, StableHasher, stable_hash};
-use stencil_sys::fs::{open_no_follow, private_dirs};
+use stencil_os::fs::{open_no_follow, private_dirs};
 use tempfile::NamedTempFile;
 
 const FILE: &str = "take.bin";

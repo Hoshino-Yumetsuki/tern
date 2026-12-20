@@ -1,6 +1,7 @@
-//! The [`Integration`](crate::Integration) extension's command words
-//! ([`COMMANDS`]): `system` reads the targeted document's [`System`]
-//! (`crate::System`) state, and the rest answer it as the system would.
+//! The [`Integration`](crate::system::Integration) extension's command words
+//! ([`COMMANDS`]): `system` reads the targeted document's
+//! [`System`](crate::system::System) state, and the rest answer it as the
+//! system would.
 //!
 //! - `dialog [ID] open PATH...`, `dialog [ID] save PATH`, `dialog [ID] cancel`,
 //!   `dialog [ID] button N [checked|unchecked]`: the user answers the oldest
@@ -20,12 +21,12 @@
 //! - `global-input key`, `global-input scroll DX DY`: the user types or scrolls
 //!   (points, positive `DY` toward the end) anywhere on the system; every
 //!   document with the global input monitor on gets it
-//!   ([`System::set_input_monitor`](crate::System::set_input_monitor)); fails
-//!   when none has it on.
+//!   ([`System::set_input_monitor`](crate::system::System::set_input_monitor));
+//!   fails when none has it on.
 //! - `permission accessibility|input-monitoring on|off`: the user granted (or
 //!   revoked) the privacy permission: every document's
-//!   [`System::permission`](crate::System::permission) answers it from then on.
-//!   Headless only: a live window reads the system's.
+//!   [`System::permission`](crate::system::System::permission) answers it from
+//!   then on. Headless only: a live window reads the system's.
 //! - `open-files PATH...`, `open-url URL`, `second-instance [ARG...]`: the
 //!   system asks the app to open files or a URL, or a second launch hands over
 //!   its arguments (from this process's working directory; its `--open-url` /
@@ -37,20 +38,22 @@
 //! - `app-phase active|inactive|background`: a phone app becomes active, is
 //!   interrupted or leaves the screen.
 //! - `push-token TOKEN`, `push-token fail "REASON"`: the push service answers
-//!   [`System::register_push`](crate::System::register_push) with a device
-//!   token (reported as an APNs sandbox one) or refuses; said again, the system
-//!   replaced the token. Headless it fails until the document registered.
+//!   [`System::register_push`](crate::system::System::register_push) with a
+//!   device token (reported as an APNs sandbox one) or refuses; said again, the
+//!   system replaced the token. Headless it fails until the document
+//!   registered.
 //! - `live-activity-token [ID] TOKEN|none`: the system gives the push token of
 //!   the live surface `ID`
-//!   ([`System::live_activity`](crate::System::live_activity)), or without `ID`
-//!   the token that starts one by push; `none`: that token is gone.
+//!   ([`System::live_activity`](crate::system::System::live_activity)), or
+//!   without `ID` the token that starts one by push; `none`: that token is
+//!   gone.
 //! - `live-activity-answer ID ASK ANSWER`: the user presses the button `ANSWER`
 //!   (`allow-once`, `deny`, …) for question `ASK` on the live surface `ID`,
 //!   shown or not: the system delivers it to an app it launched for it too.
 //! - `share-finish [SERVICE|cancel]`: the share UI
-//!   ([`System::share`](crate::System::share)) closes having shared through
-//!   `SERVICE` (default `cancel`: nothing shared); fails when none is shown.
-//!   Headless only: a live window's share UI is native.
+//!   ([`System::share`](crate::system::System::share)) closes having shared
+//!   through `SERVICE` (default `cancel`: nothing shared); fails when none is
+//!   shown. Headless only: a live window's share UI is native.
 
 use std::path::PathBuf;
 
@@ -58,7 +61,8 @@ use stencil_platform::{
 	Accelerator, AppPhase, GlobalInput, HapticOutcome, HostError, Permission, PowerEvent,
 	PushService, PushToken,
 };
-use stencil_window::grammar::{Args, CommandSet, Form, Token};
+
+use crate::grammar::{Args, CommandSet, Form, Token};
 
 /// The extension's command words.
 pub const COMMANDS: CommandSet = CommandSet::new("system", &[
@@ -447,9 +451,8 @@ fn parse_dialog(a: &Args<'_>) -> Result<Word, String> {
 
 #[cfg(test)]
 mod tests {
-	use stencil_window::grammar::tokenize;
-
 	use super::*;
+	use crate::grammar::tokenize;
 
 	/// `line` read.
 	fn read(line: &str) -> Result<Word, String> {

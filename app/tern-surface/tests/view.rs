@@ -27,6 +27,36 @@ use tern_surface::{
 use crate::support::{Pane, apc};
 
 #[test]
+fn phone_select_text_closes_on_the_first_outside_touch() {
+	let mut pane = Pane::new();
+	pane.phone = true;
+	let root = pane.app.ui.root();
+	pane.app.ui.add_class(root, "tn-phone");
+	pane.main(&[json!({"id": "a", "k": "col", "p": {"role": "omp.assistant"}, "c": [
+		{"id": "answer", "k": "md", "p": {"text": "Select these words"}},
+	]})]);
+	let at = pane.app.ui.rect(pane.el("answer").unwrap()).raw().center();
+	pane.hold_at(at);
+	pane.lift(at);
+	pane.sync();
+	pane.pass(600.0);
+	let row = all(&pane, ".sf-hold-row")[0];
+	let at = pane.app.ui.rect(row).raw().center();
+	pane.tap_at(at);
+	pane.sync();
+	let text = all(&pane, ".sf-hold-text")[0];
+	let at = pane.app.ui.rect(text).raw().center();
+	pane.tap_at(at);
+	assert_eq!(only_text(&pane, ".sf-hold-text"), "Select these words");
+	let scrim = pane.app.ui.rect(all(&pane, ".sf-hold-scrim")[0]).raw();
+	let outside = Vec2::new(scrim.x + 4.0, scrim.center().y);
+	pane.touch_down(outside);
+	assert!(all(&pane, ".sf-hold").is_empty());
+	pane.lift(outside);
+	assert!(pane.events().is_empty());
+}
+
+#[test]
 fn stylesheets_parse() {
 	<stencil_effects::Effects as stencil_ui::Plugin>::register();
 	for sheet in tern_surface::SHEETS {
@@ -18137,6 +18167,32 @@ fn a_reply_arriving_under_a_picker_shows_while_it_stays_open() {
 	pane.frame(json!([["add", "a2", "main", null, answer("a2")]]));
 	pane.sync();
 	assert!(opacity(&pane, "a2") < 1.0, "uncovered, a reply fades in again");
+}
+
+#[test]
+fn a_block_joining_a_work_run_under_a_picker_stays_visible() {
+	let mut pane = Pane::new();
+	pane.main(&[answer("a0")]);
+	pane.frame(json!([["add", "layer", "s1", null, {"id": "layer", "k": "col", "c": [
+		{"id": "pk", "k": "picker", "p": {"size": "md", "items": [{"id": "a", "label": "Alpha"}]}},
+	]}]]));
+	pane.sync();
+	pane.pass(400.0);
+	let el = pane.el("a0").expect("block drawn");
+	pane.app.ui.add_class(el, "sf-work");
+	pane.pass(400.0);
+	let opacity = pane
+		.app
+		.ui
+		.node(el)
+		.style()
+		.computed
+		.number(Property::Opacity)
+		.unwrap_or(1.0);
+	assert_eq!(
+		opacity, 1.0,
+		"a block that joins a work run under a sheet shows, not held at its first frame"
+	);
 }
 
 #[test]

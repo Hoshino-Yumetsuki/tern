@@ -37,10 +37,10 @@ use flume::{Receiver, RecvTimeoutError, Sender};
 use parking_lot::Mutex;
 use stencil_files::proto as fs;
 #[cfg(target_os = "macos")]
+use stencil_os::user::Env;
+#[cfg(target_os = "macos")]
 use stencil_platform::AgentError;
 use stencil_screen::{Mirror, proto as screen};
-#[cfg(target_os = "macos")]
-use stencil_sys::user::Env;
 use stencil_term::{
 	CaptureFormat, Config, Inbox, Link, Mods, MouseAction, MouseButton, PromptConfig, RelayedBlob,
 	RelayedImage, Screen, Sight, Terminal,
@@ -1709,14 +1709,22 @@ impl Client {
 	/// `shown` on screen now (the focused one first): a daemon of the pull
 	/// level ([`wire::PULL_LEVEL`]) sends their screens in this order, and
 	/// the network service sends the shown ones' output ahead of the rest.
-	/// Such a daemon's screens of panes the window holds no mirror of wait
-	/// for the first call (an empty order takes them in its order); those
-	/// it holds (it started them, or had them in sync) sync again after a
-	/// reconnect regardless. Cheap when nothing changed.
+	/// Only listed panes are pulled, except that an empty order explicitly
+	/// requests all screens in the daemon's order. Mirrors already held
+	/// sync again after reconnecting even without a call here.
 	pub fn prioritize(&self, order: &[u64], shown: usize) {
-		self
-			.shared
-			.schedule(|panes, out| panes.pull.prioritize(order, shown, out));
+		self.shared.schedule(|panes, out| {
+			panes.pull.prioritize(order, shown, order.is_empty(), out);
+		});
+	}
+
+	/// [`Self::prioritize`] for a window's layout: only the panes it names
+	/// (every pane it can show) are pulled, so an empty layout pulls none,
+	/// not every pane in the daemon's order.
+	pub(crate) fn prioritize_layout(&self, order: &[u64], shown: usize) {
+		self.shared.schedule(|panes, out| {
+			panes.pull.prioritize(order, shown, false, out);
+		});
 	}
 
 	/// The view scrolled to the top of pane `pane`'s scrollback: its next

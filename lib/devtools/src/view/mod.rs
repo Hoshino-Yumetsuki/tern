@@ -241,12 +241,12 @@ pub struct Front {
 	pub(crate) state: Rc<RefCell<FrontState>>,
 	/// This window's native file dialogs.
 	#[cfg(any(desktop, feature = "sources"))]
-	system:           stencil_system::System,
+	system:           stencil_window::system::System,
 }
 
 #[cfg(any(desktop, feature = "sources"))]
-impl stencil_system::HasSystem for Front {
-	fn system(&mut self) -> &mut stencil_system::System {
+impl stencil_window::system::HasSystem for Front {
+	fn system(&mut self) -> &mut stencil_window::system::System {
 		&mut self.system
 	}
 }
@@ -292,7 +292,7 @@ impl Front {
 			link,
 			state,
 			#[cfg(any(desktop, feature = "sources"))]
-			system: stencil_system::System::default(),
+			system: stencil_window::system::System::default(),
 		};
 		dt.refresh();
 		dt

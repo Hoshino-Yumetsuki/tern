@@ -373,7 +373,12 @@ pub(super) fn common_actions(cx: &mut Cx<'_>, node: &Node, m: &mut Mounted) {
 		else {
 			return;
 		};
-		if st.link_click(ui, ev).is_some() || click_selected(ui) {
+		// A link opens, and a claimed one (`md`'s `links`) is its own action on
+		// the same node.
+		if st.link_click(ui, ev).is_some()
+			|| click_selected(ui)
+			|| ui.closest(ev.target, "a[data-claimed]").is_some()
+		{
 			return;
 		}
 		ev.stop();

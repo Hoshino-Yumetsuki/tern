@@ -47,9 +47,9 @@ use stencil_net::{
 };
 #[cfg(unix)]
 use stencil_net::{policy, proof};
+use stencil_os::user::Account;
 #[cfg(unix)]
 use stencil_sshkey::PublicKey;
-use stencil_sys::user::Account;
 use stencil_trace::{errln, outln};
 use tokio::sync::Semaphore;
 
@@ -491,7 +491,7 @@ pub(super) fn host_key_main(args: &[String]) -> ExitCode {
 	};
 	let (user, flag) = match args {
 		#[cfg(unix)]
-		[] => match key_service(stencil_sys::user::is_root(), install::installed) {
+		[] => match key_service(stencil_os::user::is_root(), install::installed) {
 			Ok(service) => service,
 			Err(why) => return fail(why),
 		},
@@ -867,7 +867,7 @@ fn user_mode(args: &Args) -> Result<(Mode, PathBuf), String> {
 /// qualify or cannot be read.
 #[cfg(unix)]
 fn system_mode(args: &Args) -> Result<(Mode, PathBuf), String> {
-	if !stencil_sys::user::is_root() {
+	if !stencil_os::user::is_root() {
 		return Err(String::from(
 			"the system service runs as root; pass --user to serve only yourself",
 		));

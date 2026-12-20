@@ -230,6 +230,8 @@ struct Look {
 	pub dark:              bool,
 	/// Reduce Motion.
 	pub reduce_motion:     bool,
+	/// The viewer hides tray cards even when another window requests them.
+	pub no_tray:           bool,
 	/// Markdown headings scale by level (else annotated).
 	pub sized_headings:    bool,
 	/// Chats' Markdown headings, inline code and bullets take the theme's
@@ -316,6 +318,7 @@ impl Look {
 		Self {
 			dark: env.dark,
 			reduce_motion: env.reduce_motion,
+			no_tray: env.no_tray,
 			sized_headings: app.session.settings.headings() == crate::settings::Headings::Sized,
 			theme_markdown: app.session.settings.md_colors() == crate::settings::MarkdownColors::Theme,
 			split_diffs: app.session.settings.surface_diffs == DiffLayout::Split,

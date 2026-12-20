@@ -28,7 +28,7 @@ fn graph_morphology(p: vec2f) -> vec4f {
 		return graph_morphology_color(c);
 	}
 	let q = vec2i(p);
-	let center = graph_morphology_color(graph_texel(src, q, fp.v[1]));
+	let center = graph_morphology_color(graph_src_texel(q, fp.v[1]));
 	let step = vec2i(fp.v[3].xy);
 	if all(step == vec2i(0)) {
 		return center;
@@ -44,8 +44,8 @@ fn graph_morphology(p: vec2f) -> vec4f {
 		left = clamp(left, vec2i(0), last);
 		right = clamp(right, vec2i(0), last);
 	}
-	let lo = graph_morphology_color(graph_texel(src, left, fp.v[1]));
-	let hi = graph_morphology_color(graph_texel(src, right, fp.v[1]));
+	let lo = graph_morphology_color(graph_src_texel(left, fp.v[1]));
+	let hi = graph_morphology_color(graph_src_texel(right, fp.v[1]));
 	return select(max(center, max(lo, hi)), min(center, min(lo, hi)), erode);
 }
 

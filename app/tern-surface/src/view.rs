@@ -2304,8 +2304,9 @@ struct Drawn {
 	/// [`Env::reduce_motion`], [`Env::visible`], [`Env::focused`],
 	/// [`Env::window_focused`], [`Env::sized_headings`],
 	/// [`Env::theme_markdown`], [`Env::fold_unfocused`], [`Env::attach`],
-	/// [`Env::draft_editor`] and [`Env::settings_window`].
-	flags:   [bool; 10],
+	/// [`Env::draft_editor`], [`Env::settings_window`] and the viewer's
+	/// agents tray preference.
+	flags:   [bool; 11],
 	/// [`Env::caption`]'s title, glyph and turn.
 	caption: String,
 	glyph:   String,
@@ -2318,7 +2319,7 @@ struct Drawn {
 
 impl Drawn {
 	/// [`Drawn::flags`] of `env`.
-	const fn flags(env: &Env<'_>) -> [bool; 10] {
+	const fn flags(env: &Env<'_>) -> [bool; 11] {
 		[
 			env.reduce_motion,
 			env.visible,
@@ -2330,6 +2331,7 @@ impl Drawn {
 			env.attach,
 			env.draft_editor,
 			env.settings_window,
+			env.surfaces.env().no_tray,
 		]
 	}
 
@@ -2350,7 +2352,7 @@ impl Drawn {
 		let d = slot.get_or_insert_with(|| Self {
 			doc:     surface.doc().epoch(),
 			output:  false,
-			flags:   [false; 10],
+			flags:   [false; 11],
 			caption: String::new(),
 			glyph:   String::new(),
 			turn:    None,

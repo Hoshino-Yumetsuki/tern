@@ -1,5 +1,5 @@
 //! [`Integration`]: the extension that pushes a document's
-//! [`System`](crate::System) requests to its window's host (or records
+//! [`System`](crate::system::System) requests to its window's host (or records
 //! them headless), hands the
 //! system's events to the document and runs the `system` words.
 
@@ -8,27 +8,27 @@ use serde_json::{Value as Json, json};
 #[cfg(native)]
 use stencil_platform::DialogId;
 use stencil_platform::{Event, Host};
-use stencil_window::{Doc, Extension, Lent, Synced};
+
+use super::{HasSystem, SystemEvent, SystemService, system_event};
 #[cfg(native)]
-use stencil_window::{
+use super::{
+	commands::{COMMANDS, DialogAnswer, Word},
+	no_system_json,
+};
+use crate::{Doc, Extension, Lent, Synced};
+#[cfg(native)]
+use crate::{
 	Driver,
 	grammar::{CommandSet, Token},
 };
 
-use crate::{HasSystem, SystemEvent, SystemService, system::system_event};
-#[cfg(native)]
-use crate::{
-	commands::{COMMANDS, DialogAnswer, Word},
-	system::no_system_json,
-};
-
 /// The system integration of documents that implement [`HasSystem`].
 ///
-/// Documents must also list [`service`](crate::service) in `Doc::SERVICES`.
+/// Documents must also list [`service`](crate::system::service) in `Doc::SERVICES`.
 /// The app registers this extension with
-/// `#[app(extensions = [..., stencil_system::Integration])]`.
+/// `#[app(extensions = [..., stencil_window::system::Integration])]`.
 ///
-/// See the [crate docs](crate). Documents without one are left alone.
+/// See the [module docs](super). Documents without one are left alone.
 #[derive(Debug, Default)]
 pub struct Integration {
 	/// The live `dialog` answer whose reply waits for the result to reach
@@ -94,7 +94,7 @@ fn sync(cx: &mut Synced<'_>) -> bool {
 }
 
 /// Hands `event` to `doc`'s [`HasSystem::system_event`] through its
-/// [`System`](crate::System) (in a window it refreshes the snapshots first;
+/// [`System`](crate::system::System) (in a window it refreshes the snapshots first;
 /// headless they follow it): whether `doc` has one.
 fn deliver(host: Option<&mut Host>, doc: &mut Lent<'_>, event: SystemEvent) -> bool {
 	let Some(system) = has_system(doc) else {
@@ -188,7 +188,7 @@ impl<D: Doc> Extension<D> for Integration {
 	}
 }
 
-/// The targeted document's [`System`](crate::System), or `missing` as the
+/// The targeted document's [`System`](crate::system::System), or `missing` as the
 /// error.
 #[cfg(native)]
 fn target<'a>(
@@ -294,7 +294,7 @@ fn headless(driver: &mut dyn Driver, word: Word) -> Result<Option<Json>, String>
 		Word::Receive(paths) => deliver_target(driver, SystemEvent::Received(paths)),
 		Word::SecondInstance(args) => {
 			let cwd = std::env::current_dir().unwrap_or_default();
-			for event in stencil_window::second_instance(args, cwd) {
+			for event in crate::second_instance(args, cwd) {
 				if let Ok(event) = system_event(event) {
 					deliver_target(driver, event);
 				}
@@ -402,7 +402,7 @@ impl Integration {
 			Word::Receive(paths) => deliver_target(driver, SystemEvent::Received(paths)),
 			Word::SecondInstance(args) => {
 				let cwd = std::env::current_dir().unwrap_or_default();
-				for event in stencil_window::second_instance(args, cwd) {
+				for event in crate::second_instance(args, cwd) {
 					if let Ok(event) = system_event(event) {
 						deliver_target(driver, event);
 					}

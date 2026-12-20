@@ -42,13 +42,12 @@ stencil-icons.workspace = true
 stencil-highlight.workspace = true
 stencil-kit.workspace = true
 stencil-platform.workspace = true
-stencil-system.workspace = true
 stencil-textbuf = { workspace = true, optional = true }
 stencil-theme-geist.workspace = true
 stencil-thread.workspace = true
 stencil-trace.workspace = true
 stencil-ui = { workspace = true, features = ["inspect", "serde"] }
-stencil-window = { workspace = true, features = ["serde"] }
+stencil-window = { workspace = true, features = ["serde", "system"] }
 stencil-webview = { workspace = true, optional = true }
 tracing.workspace = true
 # The Console's Luau VM (mlua has no wasm32-unknown-unknown backend).

@@ -10,9 +10,16 @@
 //! [`started`] when another one was; on macOS [`bsd_info`] reads another
 //! process's record and [`children`] lists its children.
 //!
+//! On the shared I/O runtimes, [`reap`] waits for a child to exit and kills
+//! it after a grace period, [`write_queued`] feeds a child's stdin from a
+//! queue and [`read_lines`] splits its output into lines.
+//!
 //! [`Signal`] exists on every target (it serializes, so a request to signal
 //! a process on another machine can cross a wire); the calls exist on Unix
-//! and Windows.
+//! and Windows, the child pipes off the web.
+
+#[cfg(native)]
+mod child;
 
 #[cfg(any(unix, windows))]
 use std::io;
@@ -20,6 +27,9 @@ use std::io;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+
+#[cfg(native)]
+pub use self::child::{read_lines, reap, write_queued};
 
 /// A signal [`signal`] can send.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

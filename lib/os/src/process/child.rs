@@ -1,4 +1,4 @@
-//! Async child-process pipes and exit handling for the shared I/O runtimes.
+//! Child-process pipes and exit handling on the shared I/O runtimes.
 
 use std::{io, process::ExitStatus, time::Duration};
 

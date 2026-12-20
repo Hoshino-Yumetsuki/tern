@@ -26,7 +26,7 @@ pub(super) enum Pending {
 	Newest,
 	/// `session/list`, for the sessions picker.
 	Sessions,
-	/// `session/prompt`.
+	/// `session/prompt`: the turn's own, or one steered into it.
 	Prompt,
 	/// `authenticate`.
 	Authenticate,

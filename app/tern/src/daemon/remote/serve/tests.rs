@@ -144,7 +144,7 @@ fn authorized_keys_writable_by_others_do_not_count() {
 	let file = ssh.join("authorized_keys");
 	std::fs::write(&file, "keys\n").expect("write");
 	chmod(&file, 0o600);
-	let me = stencil_sys::user::uid();
+	let me = stencil_os::user::uid();
 	assert_eq!(owned_authorized_keys(&home, me).as_deref(), Ok("keys\n"));
 	assert!(owned_authorized_keys(&home, me + 1).is_err(), "someone else's file");
 	chmod(&file, 0o606);
@@ -180,7 +180,7 @@ fn authorized_keys_writable_by_others_do_not_count() {
 fn the_system_state_must_be_roots_alone_and_a_given_directory_wins() {
 	// /etc/tern, made by root below root's /etc, qualifies.
 	root_only(&Path::new(SYSTEM_STATE_DIR).join("not-yet/made")).expect("root's /etc");
-	if !stencil_sys::user::is_root() {
+	if !stencil_os::user::is_root() {
 		let mine = tempfile::tempdir().expect("tmp");
 		let why = root_only(&mine.path().join("state")).expect_err("a user's directory");
 		assert!(why.contains("owned by uid"), "{why}");
@@ -200,7 +200,7 @@ fn the_system_state_is_used_by_the_way_checked_never_through_a_users_link() {
 	// service goes on with the path they lead to.
 	let etc = Path::new("/etc");
 	assert_eq!(root_only(etc), etc.canonicalize().map_err(|e| e.to_string()));
-	if stencil_sys::user::is_root() {
+	if stencil_os::user::is_root() {
 		return;
 	}
 	// A link of this user's into root's tree: it could be pointed

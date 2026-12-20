@@ -183,6 +183,9 @@ impl App {
 					.overlays
 					.feed(picker::SESSIONS, Feed::Failed(err.to_string())),
 			},
+			// An agent steered with another prompt answers the one before it
+			// `end_turn` at once: the turn ends with the last answer.
+			Pending::Prompt if self.prompting() => {},
 			Pending::Prompt => {
 				self.end_turn(ui, End::Response(result));
 			},
@@ -261,6 +264,11 @@ impl App {
 				self.sign_in.resend = self.prompts.sent.take();
 				self.open_auth_for(&err, need);
 			},
+			// Another prompt carries the turn on: a steer that failed (or the
+			// prompt it was steered into) leaves it running.
+			Pending::Prompt if self.prompting() => {
+				self.transcript.notice(Tone::Error, err.message);
+			},
 			Pending::Prompt => {
 				self.end_turn(ui, End::Failed { code: err.code, message: err.message });
 			},
@@ -326,7 +334,7 @@ impl App {
 	fn request_cancelled(&mut self, ui: &mut Ui, request: Request) {
 		tracing::debug!(method = request.method, "a request was cancelled");
 		match request.what {
-			Pending::Prompt => self.end_turn(ui, End::Interrupted),
+			Pending::Prompt if !self.prompting() => self.end_turn(ui, End::Interrupted),
 			Pending::Load(_) | Pending::Resume(_) => {
 				self.session.opening = None;
 				if self.session.id.is_none() {

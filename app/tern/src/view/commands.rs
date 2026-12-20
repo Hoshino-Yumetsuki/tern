@@ -3233,7 +3233,7 @@ const STATE_SNAPSHOT: &str = "tern-state.json";
 /// selection: it is written only when asked for.
 #[cfg(native)]
 fn open_logs(app: &mut Tern) {
-	use stencil_sys::user::Env;
+	use stencil_os::user::Env;
 
 	use super::file::{FileRef, Open, Where};
 

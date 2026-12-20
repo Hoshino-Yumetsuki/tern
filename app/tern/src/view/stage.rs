@@ -4619,6 +4619,8 @@ pub fn fit(app: &mut Tern) {
 	let motion = stage.motion.as_ref();
 	let traveling = |id| motion.is_some_and(|m| m.travels.contains_key(&id));
 	let mut plans = Vec::new();
+	// Panes whose scrollback rewrap waits for the rearrangement to land.
+	let mut postponed = Vec::new();
 	for view in &mut stage.panes {
 		let Some(handle) = view
 			.body
@@ -4657,7 +4659,7 @@ pub fn fit(app: &mut Tern) {
 			Sizing::Live
 		};
 		let run_code = super::runs::here(session, view.id);
-		if let Some(planned) = view.surfaces.plan_visible(
+		if let Some(mut planned) = view.surfaces.plan_visible(
 			ui,
 			handle,
 			term,
@@ -4668,6 +4670,16 @@ pub fn fit(app: &mut Tern) {
 			places,
 			run_code,
 		) {
+			// Rewrapping a long scrollback takes a frame of its own: one in
+			// the middle of a glide shows as a stall, one after it lands
+			// does not. Any glide counts: the stall is the whole window's.
+			if motion.is_some()
+				&& let Some(resize) = planned.fit.resize
+				&& resize.settles()
+			{
+				planned.fit.resize = resize.without_settle();
+				postponed.push(view.id);
+			}
 			plans.push((view.id, planned, run_code));
 		}
 	}
@@ -4740,7 +4752,10 @@ pub fn fit(app: &mut Tern) {
 		});
 		let wrote = ui.generation() != gen_before;
 		// Even a capped pane must take the final grid size on landing.
-		let settled = laid_out && !(wrote && ui.needs_flush()) && !traveling(view.id);
+		let settled = laid_out
+			&& !(wrote && ui.needs_flush())
+			&& !traveling(view.id)
+			&& !postponed.contains(&view.id);
 		view.pace.after_fit(ui, view.root, settled);
 		view.pace.follow(ui, false);
 	}

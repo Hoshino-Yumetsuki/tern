@@ -235,6 +235,44 @@ fn focus_moves_into_the_row_on_a_new_focus_never_on_the_first() {
 	assert!(p.view.tray_focused(&p.app.ui));
 }
 
+fn set_tray(p: &mut Pane, enabled: bool) {
+	let mut env = p.screen.surface_env();
+	env.no_tray = !enabled;
+	p.screen.set_surface_env(env);
+	p.sync();
+}
+
+#[test]
+fn turning_the_tray_off_returns_the_keyboard_without_a_program_frame() {
+	let mut p = four();
+	let editor = p.app.ui.focused();
+	bump(&mut p, 1);
+	assert!(p.view.tray_focused(&p.app.ui));
+	set_tray(&mut p, false);
+	assert_eq!(p.app.ui.focused(), editor);
+	assert!(!p.view.enter_tray(&mut p.app.ui));
+	// Another viewer may still have the tray on and ask for focus.
+	bump(&mut p, 2);
+	assert_eq!(p.app.ui.focused(), editor);
+	let tray = p.el("tray").expect("retained tray");
+	assert_eq!(p.app.ui.rect(tray).raw().h, 0.0);
+	set_tray(&mut p, true);
+	assert!(p.app.ui.rect(tray).raw().h > 0.0);
+	assert_eq!(p.app.ui.focused(), editor);
+	assert!(p.view.enter_tray(&mut p.app.ui));
+}
+
+#[test]
+fn turning_the_tray_off_also_removes_its_dots_from_the_status_row() {
+	let mut p = quiet("idle");
+	assert_eq!(dots(&p), ["done"]);
+	set_tray(&mut p, false);
+	assert!(dots(&p).is_empty());
+	assert!(!p.app.ui.has_class(p.el("act").unwrap(), "sf-tray-dotted"));
+	set_tray(&mut p, true);
+	assert_eq!(dots(&p), ["done"]);
+}
+
 #[test]
 fn keys_in_the_row_select_look_closer_open_and_step_back() {
 	let mut p = four();

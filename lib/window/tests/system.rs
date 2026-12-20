@@ -7,9 +7,11 @@ use std::{cell::RefCell, fs, path::PathBuf, rc::Rc};
 use serde_json::{Value, json};
 use stencil_harness::{Harness, Session, Viewport, scenario::NoWorld};
 use stencil_platform as platform;
-use stencil_system::{HasSystem, Integration, System, SystemEvent};
 use stencil_ui::{Document, EventKind};
-use stencil_window::{App, ClipboardData, Doc, Extensions, Mode, Service};
+use stencil_window::{
+	App, ClipboardData, Doc, Extensions, Mode, Service,
+	system::{HasSystem, Integration, System, SystemEvent},
+};
 
 /// Click handlers' deferred app mutations, flushed when the extension reads
 /// [`HasSystem::system`].
@@ -38,7 +40,7 @@ struct Desk {
 }
 
 impl Doc for Desk {
-	const SERVICES: &'static [Service] = &[stencil_system::service::<Self>()];
+	const SERVICES: &'static [Service] = &[stencil_window::system::service::<Self>()];
 
 	fn ui(&mut self) -> &mut Document {
 		&mut self.ui
@@ -403,7 +405,7 @@ struct Launcher {
 }
 
 impl Doc for Launcher {
-	const SERVICES: &'static [Service] = &[stencil_system::service::<Self>()];
+	const SERVICES: &'static [Service] = &[stencil_window::system::service::<Self>()];
 
 	fn ui(&mut self) -> &mut Document {
 		&mut self.ui
@@ -474,7 +476,7 @@ impl App for Launcher {
 		ui.on(push, EventKind::Click, move |_, _| {
 			q.borrow_mut().push(Box::new(|app: &mut Self| {
 				app.system.register_push();
-				app.system.set_push_keys(&[stencil_system::PushKey {
+				app.system.set_push_keys(&[stencil_window::system::PushKey {
 					grant: "g1".to_owned(),
 					key:   [7; 32],
 					host:  "devbox".to_owned(),
@@ -486,19 +488,26 @@ impl App for Launcher {
 			q.borrow_mut().push(Box::new(|app: &mut Self| {
 				let waits = app.live > 0;
 				app.live += 1;
-				app.system.live_activity(stencil_system::LiveActivity {
-					id:      "g1".to_owned(),
-					state:   format!(r#"{{"state":"{}"}}"#, if waits { "waiting" } else { "working" }),
-					alert:   waits,
-					stale_s: 180,
-				});
+				app.system
+					.live_activity(stencil_window::system::LiveActivity {
+						id:      "g1".to_owned(),
+						state:   format!(
+							r#"{{"state":"{}"}}"#,
+							if waits { "waiting" } else { "working" }
+						),
+						alert:   waits,
+						stale_s: 180,
+					});
 			}));
 		});
 		let q = Rc::clone(&pending);
 		ui.on(live_end, EventKind::Click, move |_, _| {
 			q.borrow_mut().push(Box::new(|app: &mut Self| {
-				app.system
-					.end_live_activity("g1", None, stencil_system::LiveActivityEnd::After(240));
+				app.system.end_live_activity(
+					"g1",
+					None,
+					stencil_window::system::LiveActivityEnd::After(240),
+				);
 			}));
 		});
 		Ok(Self {
@@ -611,8 +620,8 @@ fn push_token_answers_a_registration_and_the_state_names_grants_without_keys() {
 	run("push-token 00ff18").expect("the system replaced the token");
 	drop(run);
 	let token = |hex: &str| {
-		SystemEvent::PushToken(Ok(stencil_system::PushToken {
-			service: stencil_system::PushService::Apns { sandbox: true },
+		SystemEvent::PushToken(Ok(stencil_window::system::PushToken {
+			service: stencil_window::system::PushService::Apns { sandbox: true },
 			token:   hex.to_owned(),
 		}))
 	};
@@ -711,7 +720,7 @@ impl HasSystem for Clipper {
 }
 
 impl Doc for Clipper {
-	const SERVICES: &'static [Service] = &[stencil_system::service::<Self>()];
+	const SERVICES: &'static [Service] = &[stencil_window::system::service::<Self>()];
 
 	fn ui(&mut self) -> &mut Document {
 		&mut self.ui

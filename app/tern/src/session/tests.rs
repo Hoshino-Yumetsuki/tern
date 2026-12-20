@@ -284,6 +284,58 @@ fn panes_with_nothing_to_inherit_start_in_the_start_folder() {
 }
 
 #[test]
+fn empty_sessions_reopen_in_their_own_last_folder() {
+	let mut s = session();
+	s.settings.close_empty_sessions = false;
+	let first = s.space;
+	let a = tempfile::tempdir().expect("first folder");
+	let b = tempfile::tempdir().expect("second folder");
+	let pane = s.focus_id().expect("first pane");
+	s.pane_mut(pane).expect("pane").dir.path = a.path().to_owned();
+	s.close_pane(pane);
+
+	let second = s.new_space(None);
+	let pane = s.focus_id().expect("second pane");
+	s.pane_mut(pane).expect("pane").dir.path = b.path().to_owned();
+	s.close_tab(s.nav.active);
+
+	for (space, folder) in [(first, a.path()), (second, b.path())] {
+		s.switch_space(space);
+		assert!(s.focused().is_none());
+		s.new_tab();
+		assert_eq!(s.focused().expect("new pane").dir.path, folder);
+	}
+}
+
+#[test]
+fn closing_a_background_terminal_does_not_change_the_sessions_last_folder() {
+	let mut s = session();
+	let space = s.space;
+	let first = s.nav.active;
+	let project = tempfile::tempdir().expect("project");
+	s.new_tab_in(project.path().to_owned());
+	let recent = s.nav.active;
+	s.new_space(None);
+	s.close_tab(recent);
+	s.close_tab(first);
+	s.switch_space(space);
+	s.new_tab();
+	assert_eq!(s.focused().expect("new pane").dir.path, project.path());
+}
+
+#[test]
+fn home_overrides_an_empty_sessions_last_folder() {
+	let mut s = session();
+	let project = tempfile::tempdir().expect("project");
+	let pane = s.focus_id().expect("a pane");
+	s.pane_mut(pane).expect("pane").dir.path = project.path().to_owned();
+	s.close_tab(s.nav.active);
+	s.settings.new_tabs = TabDir::Home;
+	s.new_tab();
+	assert_eq!(s.focused().expect("new pane").dir.path, PathBuf::from("/tmp"));
+}
+
+#[test]
 fn stay_holds_presses_on_other_sessions_tabs_only() {
 	let mut s = session();
 	let here = s.nav.active;
@@ -999,7 +1051,7 @@ fn shell_titles_that_restate_the_directory_fall_back_to_its_name() {
 	// This machine's home: the shell it runs names it (the Shell setting's,
 	// not the login shell), not a lone `~`.
 	s.pane_mut(id).expect("the pane").shell = String::from("/usr/bin/fish");
-	if let Some(me) = stencil_sys::user::host_name() {
+	if let Some(me) = stencil_os::user::host_name() {
 		assert_eq!(label(&mut s, &format!("can@{me}: ~")), "fish");
 	}
 	assert_eq!(label(&mut s, ""), "fish");

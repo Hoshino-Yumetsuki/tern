@@ -16,10 +16,68 @@ versions (`src/changelog.rs`).
 ### Added
 
 - **Session films**: turn a local `tern record` session into a video with `tern film DIR`, or direct a Lua film with camera moves, lifted controls and music. Preview and export from the DevTools Recorder, or render stills and contact sheets from the command line. Recordings can include private terminal output and typed text; review the result before sharing it
+- **Plugin charts**: bar charts can compare several series side by side or stacked, and bars, lines and areas can use a logarithmic value axis
+- **Program links in Markdown**: programs can claim their own link schemes, so clicking one of their Markdown links (such as omp extension links) acts in the program instead of showing dead text
+
+#### Windows
+
+- Command lenses (`git status`, `git log`, `ls` and plugin lenses) now show native views in Windows terminals
+
+#### Plugins
+
+- Go SDK: wrap a long transcript in `tern.Memo` so typing in an editor below it stays responsive instead of rebuilding every message
+
+### Changed
+
+- With Settings › General › New tabs start in set to Current directory, a new tab in an emptied session opens in its last terminal's folder
 
 ### Fixed
 
+- Local HTML and text files that don't name their encoding showed garbled characters in browser blocks, such as `Â·` instead of `·`
 - Scrolling or animating a view with finely detailed vector graphics could make Tern stutter
+- Chats and terminals could stop showing new output until Tern restarted when other programs were running outside the window's tabs
+- Opening a file from the file manager could open an extra Tern window with a shell on Linux, or a second tab when the file was already open
+- Pressing F13–F20 did nothing in programs running in the terminal
+- The first column of a Markdown table could show through a dialog or sheet over the conversation
+- Plugin annotation badges on the same line covered each other, leaving only the top one readable and clickable
+- `tern web serve` could stop accepting new browser connections while other clients sent their requests very slowly
+- Stepping to the previous find match with a regular expression could freeze Tern in large files
+- Editing files with very long lines, like minified code, could lag while a language server was running
+- Split animations (equalizing panes, moving focus, plugin resizes) could stutter when a widened pane had a long scrollback
+- Sending large files to a remote `kitten transfer` used far more CPU than needed
+- The Git graph could miss uncommitted changes in linked worktrees, keep showing them after they were undone, or skip them past 16 worktrees
+
+#### omp & agent chats
+
+- Typing into a sleeping omp chat could open the text in the draft editor once it woke instead of putting it back in the chat's composer
+- New Codex, Claude Code and other agent chats showed omp's logo instead of the agent's on the Reader welcome screen
+- With Settings › Appearance › Agents tray off, agent cards and their status dots could keep showing and holding the keyboard while another device kept the tray on
+- In Work Tape, the + zoom button moved out from under the pointer after the first click, so clicking again missed it
+- Pasted images in agent chats showed only a count instead of thumbnails after you sent a message or steered a running turn
+- In Antigravity chats, sending a message while it worked stopped the turn, its subagents and background tasks instead of steering it
+- Streaming replies and thoughts could vanish while a picker such as `/switch` was open, until you closed it
+
+#### macOS
+
+- Tern could crash a few seconds after every launch on some Macs running macOS 15 while caching compiled shaders
+- Picking an accent from the menu that appears when you hold a key (é, ñ, ü) typed the base letter too, as in eé
+
+#### Windows
+
+- The mouse wheel could stop scrolling an omp conversation unless you held Shift
+- Terminal panes could fail to start because of some environment variables, or when a command like `npm` or `python3.12` resolved to the wrong file on `PATH`
+- Moving the caret or switching clauses while composing with an IME could leave the inline composition's highlight or caret stuck
+- Small text in the terminal and interface could look blurry, especially at fractional display scales
+
+#### iOS & Android
+
+- Tern could crash seconds after opening on Android phones with an ARM Mali GPU, such as the Pixel 8 Pro
+- In omp chats, tapping the text in the **Select text** box closed it, and closing it from outside could take two taps
+
+#### Plugins
+
+- With kitty key event reporting on, apps using the Rust, Python or TypeScript SDK could treat releasing a key as a second press
+- Go SDK: programs slowed down while receiving very large pastes
 
 
 ## 1.0.0

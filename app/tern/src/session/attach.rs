@@ -2610,6 +2610,16 @@ impl Session {
 			}
 			order.extend(space.park.newest().filter(&mut unseen));
 		}
+		// Include covered and stashed panes and the tmux mirrors behind
+		// them. A daemon can also list programs outside this session.
+		for pane in &self.panes {
+			if unseen(&pane.id) {
+				order.push(pane.id);
+			}
+			if let Some(tmux) = &pane.tmux {
+				order.extend(tmux.mirrors.iter().map(|m| m.id).filter(&mut unseen));
+			}
+		}
 		(order, shown, ranks)
 	}
 
@@ -2629,7 +2639,7 @@ impl Session {
 					.collect()
 			};
 			let shown = of_host(&order[..shown]).len();
-			client.prioritize(&of_host(order), shown);
+			client.prioritize_layout(&of_host(order), shown);
 		}
 	}
 

@@ -1,7 +1,7 @@
 use stencil_kit::Select;
 use stencil_platform::PowerEvent;
-use stencil_system::{HasSystem, SystemEvent};
 use stencil_ui::{InputEvent, Key, KeyPress, Modifiers, Pointer, PointerButton};
+use stencil_window::system::{HasSystem, SystemEvent};
 
 use super::*;
 use crate::{
@@ -868,7 +868,9 @@ fn open_replacement_chat(screen: &mut stencil_term::Screen, file: &str) {
 	);
 }
 
-fn restart_target(app: &mut Tern, pane: u64) -> String {
+/// Makes sleeping pane `pane` an omp chat resuming `original.jsonl`, whose
+/// path it returns.
+fn omp_chat(app: &mut Tern, pane: u64) -> String {
 	let file = std::env::temp_dir()
 		.join("original.jsonl")
 		.to_string_lossy()
@@ -884,7 +886,7 @@ fn restart_drafts_are_never_delivered_to_an_unrelated_chat() {
 	use super::super::{composer, draft as editor};
 	for shell in [true, false] {
 		let Asleep { mut app, pane, client, .. } = asleep();
-		restart_target(&mut app, pane);
+		omp_chat(&mut app, pane);
 		if shell {
 			// The chat was entered as a command, not an agent block.
 			app.session.pane_mut(pane).unwrap().agent.command = None;
@@ -922,7 +924,7 @@ fn restart_drafts_are_never_delivered_to_an_unrelated_chat() {
 fn failed_agent_startup_releases_the_terminal_and_recovers_held_typing() {
 	use super::super::composer;
 	let Asleep { mut app, pane, client, .. } = asleep();
-	restart_target(&mut app, pane);
+	omp_chat(&mut app, pane);
 	app.session.restart(pane);
 	assert!(composer::insert(&mut app, "waiting"));
 	confirm_restart(&mut app, &client, pane);
@@ -943,7 +945,7 @@ fn failed_agent_startup_releases_the_terminal_and_recovers_held_typing() {
 fn terminal_only_startup_recovers_input_at_the_deadline() {
 	use super::super::composer;
 	let Asleep { mut app, pane, client, .. } = asleep();
-	restart_target(&mut app, pane);
+	omp_chat(&mut app, pane);
 	app.session.restart(pane);
 	assert!(composer::insert(&mut app, "waiting"));
 	confirm_restart(&mut app, &client, pane);
@@ -965,7 +967,7 @@ fn terminal_only_startup_recovers_input_at_the_deadline() {
 fn a_startup_deadline_that_passes_during_a_failed_restart_is_armed_again() {
 	use super::super::composer;
 	let Asleep { mut app, pane, client, .. } = asleep();
-	restart_target(&mut app, pane);
+	omp_chat(&mut app, pane);
 	app.session.restart(pane);
 	assert!(composer::insert(&mut app, "waiting"));
 	confirm_restart(&mut app, &client, pane);
@@ -999,7 +1001,7 @@ fn a_startup_deadline_that_passes_during_a_failed_restart_is_armed_again() {
 fn launcher_banner_before_the_same_chat_keeps_the_prompt_and_later_input_in_order() {
 	use super::super::composer;
 	let Asleep { mut app, pane, client, .. } = asleep();
-	let original = restart_target(&mut app, pane);
+	let original = omp_chat(&mut app, pane);
 	app.session.restart(pane);
 	assert!(composer::insert(&mut app, "first message"));
 	assert!(composer::key(&mut app, &KeyPress::new(Key::Enter, Modifiers::default())));
@@ -1041,7 +1043,7 @@ fn launcher_banner_before_the_same_chat_keeps_the_prompt_and_later_input_in_orde
 fn restart_preserves_typing_after_the_request_but_retires_previous_submissions() {
 	use super::super::composer;
 	let Asleep { mut app, pane, client, .. } = asleep();
-	let original = restart_target(&mut app, pane);
+	let original = omp_chat(&mut app, pane);
 	let enter = KeyPress::new(Key::Enter, Modifiers::default());
 	assert!(composer::insert(&mut app, "old prompt"));
 	assert!(composer::key(&mut app, &enter));
@@ -1076,6 +1078,35 @@ fn restart_preserves_typing_after_the_request_but_retires_previous_submissions()
 	assert_eq!(draft["text"], "unfinished");
 	let received = std::str::from_utf8(&bytes).unwrap();
 	assert!(received.find("unfinished").unwrap() < received.find("later-paste").unwrap());
+}
+
+/// A woken chat reaches the window as a checkpoint, after the output in
+/// which it reported its session: the draft typed asleep still goes to it,
+/// never to the draft editor as if another chat had taken the pane.
+#[test]
+fn wake_sends_the_draft_to_its_chat_restored_from_a_checkpoint() {
+	use super::super::composer;
+	let Asleep { mut app, pane, .. } = asleep();
+	let file = omp_chat(&mut app, pane);
+	assert!(composer::insert(&mut app, "hello"));
+	let config = stencil_term::Config { surfaces: true, ..stencil_term::Config::default() };
+	let checkpoint = replacement_chat(&file).save_live();
+	let restored = stencil_term::Screen::restore(&checkpoint, config).expect("restores");
+	let (term, rx) = capture_terminal(restored);
+	let p = app.session.pane_mut(pane).unwrap();
+	p.waking = false;
+	p.hibernated = false;
+	p.hibernate_meta = None;
+	p.install_mirror(term);
+	app.session.poll();
+	let bytes: Vec<u8> = rx.drain().flatten().collect();
+	let edits: Vec<_> = captured_events(&bytes)
+		.into_iter()
+		.filter(|e| e["ev"] == "edit")
+		.map(|e| e["text"].clone())
+		.collect();
+	assert_eq!(edits, ["hello"]);
+	assert!(app.session.pane(pane).unwrap().unsent.is_none());
 }
 
 #[test]

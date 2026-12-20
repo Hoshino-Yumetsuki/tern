@@ -203,7 +203,7 @@ fn prompts_that_interrupt_queue_ahead_of_follow_ups() {
 	enqueue(&mut queue, queued("B"));
 	assert_eq!(texts(&queue), ["A", "B", "X", "Y"]);
 	// A refused steer goes back among them, never behind a follow-up.
-	Steer { prompt: queued("S"), images: 0, before: 4 }.requeue(&mut queue);
+	Steer { prompt: queued("S"), images: vec![], before: 4 }.requeue(&mut queue);
 	assert_eq!(texts(&queue), ["A", "B", "S", "X", "Y"]);
 }
 
@@ -216,15 +216,15 @@ fn texts(queue: &[Queued]) -> Vec<&str> {
 fn a_refused_steer_requeues_between_earlier_and_later_submissions() {
 	// X was queued before steer A; B and C while A was out.
 	let mut queue = vec![queued("X"), queued("B"), queued("C")];
-	Steer { prompt: queued("A"), images: 0, before: 1 }.requeue(&mut queue);
+	Steer { prompt: queued("A"), images: vec![], before: 1 }.requeue(&mut queue);
 	assert_eq!(texts(&queue), ["X", "A", "B", "C"]);
 	// Nothing queued before it: it goes first.
 	let mut queue = vec![queued("B")];
-	Steer { prompt: queued("A"), images: 0, before: 0 }.requeue(&mut queue);
+	Steer { prompt: queued("A"), images: vec![], before: 0 }.requeue(&mut queue);
 	assert_eq!(texts(&queue), ["A", "B"]);
 	// Earlier prompts pulled back out: it never lands past the end.
 	let mut queue = Vec::new();
-	Steer { prompt: queued("A"), images: 0, before: 2 }.requeue(&mut queue);
+	Steer { prompt: queued("A"), images: vec![], before: 2 }.requeue(&mut queue);
 	assert_eq!(texts(&queue), ["A"]);
 }
 
@@ -333,7 +333,7 @@ fn images_past_the_agents_limits_stay_behind() {
 	assert_eq!(decoded_len("AAAA"), 3);
 	assert_eq!(decoded_len("AAA="), 2);
 	assert_eq!(decoded_len("AA=="), 1);
-	let mut blocks = vec![
+	let blocks = vec![
 		acp::ContentBlock::Text(acp::TextContent::new("look")),
 		image(9),
 		image(99),
@@ -341,7 +341,14 @@ fn images_past_the_agents_limits_stay_behind() {
 		image(30),
 	];
 	let limits = ext::ImageLimits { max_bytes: Some(50), max_images: Some(2) };
-	assert_eq!(limit_images(&mut blocks, &limits), 2);
+	let mut prompt = crate::prompt::Prompt {
+		blocks,
+		images: vec![None, Some("large".into()), Some("kept".into()), Some("extra".into())],
+		dropped: 0,
+	};
+	assert_eq!(limit_images(&mut prompt, &limits), 2);
+	assert_eq!(prompt.images, [None, Some("kept".into())]);
+	let blocks = prompt.blocks;
 	let kept: Vec<u64> = blocks
 		.iter()
 		.filter_map(|b| match b {
@@ -351,7 +358,8 @@ fn images_past_the_agents_limits_stay_behind() {
 		.collect();
 	assert_eq!(kept, [9, 21]);
 	assert_eq!(blocks.len(), 3);
-	let mut free = vec![image(9_999)];
+	let mut free =
+		crate::prompt::Prompt { blocks: vec![image(9_999)], images: vec![None], dropped: 0 };
 	assert_eq!(limit_images(&mut free, &ext::ImageLimits::default()), 0);
 }
 
@@ -489,7 +497,7 @@ fn a_refused_steer_keeps_its_own_images() {
 	let image = crate::composer::Attachment::new(vec![1, 2], "image/png".to_owned());
 	let prompt = Queued { attachments: vec![image.clone()], ..queued("look") };
 	let mut queue = vec![queued("later")];
-	Steer { prompt, images: 1, before: 0 }.requeue(&mut queue);
+	Steer { prompt, images: vec![None], before: 0 }.requeue(&mut queue);
 	assert_eq!(queue[0].attachments, [image]);
 	assert!(queue[1].attachments.is_empty());
 }

@@ -1,16 +1,72 @@
-//! [`System`]: a document's system integration beyond its window (Electron's
-//! `dialog`, `shell`, `Notification`, `clipboard` writes, `app.dock` /
-//! taskbar state, `app.addRecentDocument`, `globalShortcut`,
+//! A document's system integration beyond its window, as an extension
+//! (Electron's `dialog`, `shell`, `Notification`, `clipboard` writes,
+//! `app.dock` / taskbar state, `app.addRecentDocument`, `globalShortcut`,
 //! `powerSaveBlocker`, `screen`, the accent color, `ShareMenu`,
 //! `app.setAsDefaultProtocolClient`, `systemPreferences`' privacy access
 //! checks and `app.setLoginItemSettings`, plus a global input monitor and
-//! sound playback), kept by the app and pushed to the host by the
-//! [`Integration`](crate::Integration) extension; [`SystemEvent`]s are what
-//! comes back ([`HasSystem::system_event`](crate::HasSystem::system_event)).
+//! sound playback). The `system` feature turns it on.
+//!
+//! The app keeps a [`System`] in each document that uses it and calls it
+//! from any handler without a [`Host`]; the document implements
+//! [`HasSystem`] and lists [`service`] in its `Doc::SERVICES`, and the app
+//! registers the [`Integration`] extension
+//! (`#[app(extensions = [..., stencil_window::system::Integration])]`).
+//! After every event, wake and frame the extension pushes the requests to
+//! the window's host (state only when it changed). A dialog's answer runs
+//! the continuation its `*_then` call gave; the other answers
+//! ([`SystemEvent`]s: notification clicks, files and URLs to open, second
+//! launches, global shortcuts, power and accent changes, failed calls)
+//! arrive at [`HasSystem::system_event`] on every driver.
+//!
+//! Headless sessions record every request (the `system` command) and
+//! answer them deterministically through the extension's words ([`commands`]:
+//! `dialog open /a`, `dialog button 1 checked`, `notification-click ID`,
+//! `global-shortcut ACCEL`, `global-input key`, `permission accessibility
+//! on`, `open-files`, `receive PATH`, `power lock`, `push-token TOKEN`,
+//! `live-activity-answer ID ASK ANSWER`, `share-finish SERVICE`, …);
+//! registration there only flips the recorded state.
+//!
+//! ```ignore
+//! // In a click handler:
+//! let pick = OpenDialog { multiple: true, ..OpenDialog::default() };
+//! notes.system.open_dialog_then(pick, |notes: &mut Notes, result| {
+//! 	if let DialogResult::Open { files, .. } = result {
+//! 		notes.import_files(&files);
+//! 	}
+//! });
+//! notes.system.set_badge(Some("3"));
+//!
+//! impl Doc for Notes {
+//! 	const SERVICES: &'static [stencil_window::Service] =
+//! 		&[stencil_window::system::service::<Self>()];
+//! }
+//!
+//! impl HasSystem for Notes {
+//! 	fn system(&mut self) -> &mut System {
+//! 		&mut self.system
+//! 	}
+//!
+//! 	fn system_event(&mut self, event: &SystemEvent) {
+//! 		match event {
+//! 			SystemEvent::Failed { error, .. } => self.toast(error.to_string()),
+//! 			_ => {},
+//! 		}
+//! 	}
+//! }
+//!
+//! // Headless: `click .import`, then `dialog open /tmp/a.md /tmp/b.md`.
+//! ```
+
+#[cfg(native)]
+pub mod commands;
+mod extension;
+#[cfg(any(target_os = "macos", windows, all(test, native)))]
+mod opening;
 
 use std::{
 	any::Any,
 	fmt,
+	marker::PhantomData,
 	path::{Path, PathBuf},
 };
 #[cfg(native)]
@@ -21,20 +77,67 @@ use parking_lot::Mutex;
 #[cfg(native)]
 use serde_json::{Value, json};
 use stencil_platform::{
-	self as platform, Accelerator, AppPhase, ClipboardData, Contents, DialogId, DialogResult,
-	Display, Event, GlobalInput, HapticCapability, HapticFeedback, HapticOutcome, Host, HostError,
-	KeepAwake, LiveActivity, LiveActivityEnd, MessageBox, Notification, OpenDialog, Permission,
-	PowerEvent, Progress, PushKey, PushToken, Rect, SaveDialog, ShareData, Sound,
+	self as platform, Accelerator, ClipboardData, Event, Host, HostError, Rect, ShareData,
+};
+pub use stencil_platform::{
+	AppPhase, Contents, DialogId, DialogResult, Display, FileFilter, GlobalInput, HapticCapability,
+	HapticFeedback, HapticOutcome, KeepAwake, LiveActivity, LiveActivityEnd, MessageBox,
+	MessageKind, Notification, NotificationAction, NotificationChannel, OpenDialog, Permission,
+	Pick, PickSource, PowerEvent, Progress, PushKey, PushService, PushToken, SaveDialog, Sound,
 };
 #[cfg(native)]
 use stencil_thread::{Builder, Qos};
-use stencil_window::associations;
 
 #[cfg(native)]
-use crate::commands::DialogAnswer;
+use self::commands::DialogAnswer;
+pub use self::extension::Integration;
+use crate::{Service, associations};
 
-#[cfg(any(target_os = "macos", windows, all(test, native)))]
-mod opening;
+/// A document with system integration: it keeps a [`System`] and hears what
+/// the system tells it. Listed in the document's `Doc::SERVICES` through
+/// [`service`].
+pub trait HasSystem {
+	/// The document's [`System`].
+	fn system(&mut self) -> &mut System;
+
+	/// A system event: a notification click, files or a URL to open, a
+	/// second launch, a global shortcut, a power or accent color change,
+	/// changed displays, or a failed [`System`] call (every driver; headless
+	/// through the extension's words).
+	fn system_event(&mut self, _event: &SystemEvent) {}
+}
+
+/// How the extension finds a document's [`HasSystem`] among its services
+/// ([`service`]).
+pub(crate) struct SystemService(pub(crate) fn(&mut dyn Any) -> Option<&mut dyn HasSystem>);
+
+/// The service entry for a document of type `T` with system integration.
+struct Cast<T>(PhantomData<T>);
+
+impl<T: HasSystem + 'static> Cast<T> {
+	/// `T`'s entry.
+	const SERVICE: Service = &SystemService(cast::<T>);
+}
+
+/// `doc` as a `T`'s [`HasSystem`], when it is a `T`.
+fn cast<T: HasSystem + 'static>(doc: &mut dyn Any) -> Option<&mut dyn HasSystem> {
+	doc.downcast_mut::<T>().map(|doc| doc as &mut dyn HasSystem)
+}
+
+/// The entry a document of type `T` lists in its `Doc::SERVICES` so the
+/// [`Integration`] extension reaches its [`HasSystem`].
+#[must_use]
+pub const fn service<T: HasSystem + 'static>() -> Service {
+	Cast::<T>::SERVICE
+}
+
+/// Answers `doc`'s open dialog `id` with `result` as a driver does, without
+/// one (tests): runs its continuation. Nothing happens for a dialog not open.
+pub fn answer_dialog<T: HasSystem + 'static>(doc: &mut T, id: DialogId, result: DialogResult) {
+	if let Some(then) = doc.system().resolve(id) {
+		then.run(doc, result);
+	}
+}
 
 /// How many requests the `system` command's `log` keeps.
 #[cfg(native)]
@@ -49,7 +152,7 @@ const PERMISSION_POLL: f64 = 2.0;
 ///
 /// # Errors
 /// `event` is not a system event.
-pub fn system_event(event: Event) -> Result<SystemEvent, Event> {
+pub(crate) fn system_event(event: Event) -> Result<SystemEvent, Event> {
 	Ok(match event {
 		Event::NotificationClicked { id, action } => SystemEvent::NotificationClicked { id, action },
 		Event::PushToken(token) => SystemEvent::PushToken(token),
@@ -104,7 +207,7 @@ pub enum Call {
 }
 
 /// What the system tells a document
-/// ([`HasSystem::system_event`](crate::HasSystem::system_event)).
+/// ([`HasSystem::system_event`](crate::system::HasSystem::system_event)).
 ///
 /// Delivered on every driver: headless through the scenario's `dialog`,
 /// `notification-click`, `open-files`, `open-url`, `receive`,
@@ -168,7 +271,7 @@ pub enum SystemEvent {
 	/// ([`Event::Received`](stencil_platform::Event::Received)).
 	Received(Vec<PathBuf>),
 	/// Another launch handed over its command line (`single_instance` in
-	/// [`#[app]`](stencil_window::app)); its `--open-url` / `--open-file`
+	/// [`#[app]`](crate::app)); its `--open-url` / `--open-file`
 	/// requests follow as [`SystemEvent::OpenUrl`] / [`SystemEvent::OpenFiles`].
 	SecondInstance {
 		/// Its arguments, without the program name and open requests.
@@ -189,7 +292,7 @@ pub enum SystemEvent {
 	AppPhase(AppPhase),
 	/// The system accent color changed ([`System::accent_color`] has it
 	/// too).
-	AccentColor(stencil_color::Rgba),
+	AccentColor(stencil_ui::color::Rgba),
 	/// Displays were connected, removed, rearranged or rescaled
 	/// ([`System::displays`] has the new set).
 	DisplaysChanged,
@@ -235,7 +338,7 @@ enum Dialog {
 
 /// What runs with a dialog's answer: the app's document value, downcast to
 /// the type the `*_then` call named, and the result.
-pub struct Then(Continuation);
+pub(crate) struct Then(Continuation);
 
 /// A boxed dialog continuation over a type-erased document.
 type Continuation = Box<dyn FnOnce(&mut dyn Any, DialogResult)>;
@@ -418,12 +521,12 @@ struct State {
 /// plus cached accent color and display snapshots.
 ///
 /// The app owns one (returned by
-/// [`HasSystem::system`](crate::HasSystem::system)) and calls it from any
+/// [`HasSystem::system`](crate::system::HasSystem::system)) and calls it from any
 /// handler, without a [`Host`]: drivers push requests to the host after every
 /// event, wake and frame (set-state calls such as [`System::set_badge`] only
 /// when the state changed). A dialog's answer runs the continuation its
 /// `*_then` call gave; the other answers arrive at
-/// [`HasSystem::system_event`](crate::HasSystem::system_event): share
+/// [`HasSystem::system_event`](crate::system::HasSystem::system_event): share
 /// outcomes, registration results, global input, and the failures of shell
 /// calls, notifications, shares, registrations, global shortcuts, sounds,
 /// permission settings and the login item as [`SystemEvent::Failed`].
@@ -497,7 +600,7 @@ pub struct System {
 	/// A clear of the recent documents is the last recent-documents request.
 	cleared:           bool,
 	/// The system accent color at attach or its last change.
-	accent:            Option<stencil_color::Rgba>,
+	accent:            Option<stencil_ui::color::Rgba>,
 	/// The displays at attach or their last change.
 	displays:          Vec<Display>,
 	/// The share UI shown (what it shares, its anchor), until it finishes.
@@ -569,7 +672,7 @@ impl System {
 	}
 
 	/// Forgets dialog `id` as answered outside a driver
-	/// ([`answer_dialog`](crate::answer_dialog)): its continuation, if any.
+	/// ([`answer_dialog`](crate::system::answer_dialog)): its continuation, if any.
 	pub(crate) fn resolve(&mut self, id: DialogId) -> Option<Then> {
 		self.pending.retain(|(p, _)| *p != id);
 		self.host_dialogs.retain(|(_, p)| *p != id);
@@ -660,7 +763,7 @@ impl System {
 	/// on scrolling or typing.
 	///
 	/// ```
-	/// # use stencil_system::{HapticFeedback, System};
+	/// # use stencil_window::system::{HapticFeedback, System};
 	/// # let mut system = System::default();
 	/// // A segmented control stepped to its next segment.
 	/// let id = system.haptic(HapticFeedback::Selection);
@@ -1125,7 +1228,7 @@ impl System {
 
 	/// The system accent color when the window attached or it last
 	/// changed; `None` headless and where the platform has none.
-	pub const fn accent_color(&self) -> Option<stencil_color::Rgba> {
+	pub const fn accent_color(&self) -> Option<stencil_ui::color::Rgba> {
 		self.accent
 	}
 
@@ -1701,7 +1804,7 @@ const fn slot(permission: Permission) -> usize {
 
 /// The `system` JSON of a document without [`System`].
 #[cfg(native)]
-pub fn no_system_json() -> Value {
+pub(crate) fn no_system_json() -> Value {
 	System::default().json()
 }
 
@@ -1925,7 +2028,7 @@ fn call_json(call: &Call) -> Value {
 
 /// What a share carries, as JSON.
 #[cfg(native)]
-pub fn share_json(data: &ShareData) -> Value {
+pub(crate) fn share_json(data: &ShareData) -> Value {
 	json!({
 		"title": data.title,
 		"text": data.text,

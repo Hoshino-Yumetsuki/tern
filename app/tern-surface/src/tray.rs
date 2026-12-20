@@ -943,7 +943,7 @@ pub fn render(cx: &mut Cx<'_>, node: &Node, m: &mut Mounted, pass: Pass) {
 	let focus = p.num("focus");
 	let ask = t.focus.is_some_and(|seen| seen != focus);
 	t.focus = Some(focus);
-	let shown = !p.flag("hidden") && !t.cards.is_empty();
+	let shown = !cx.env.surfaces.env().no_tray && !p.flag("hidden") && !t.cards.is_empty();
 	if ask && shown && !t.phone && !t.wants && !t.opened {
 		t.opened = true;
 		t.close_at = None;
@@ -3102,7 +3102,19 @@ pub(crate) fn sync(cx: &mut Cx<'_>, keyboard: Option<Keyboard>) -> bool {
 		}
 	}
 	let dock = cx.st.regions[1];
-	let mut changed = false;
+	// The program sees the daemon's features, not necessarily this viewer's.
+	// The setting can change without a new frame or a new tray node.
+	let hidden = cx.env.surfaces.env().no_tray || Props(tray.props()).flag("hidden");
+	let mut changed = cx.ui.has_class(el, "sf-hidden") != hidden;
+	if changed {
+		cx.ui.toggle_class(el, "sf-hidden", hidden);
+		if let Some(t) = tray_mut(cx.st, &id) {
+			sync_dots(cx.ui, t);
+		}
+	}
+	if hidden && tray_of(cx.st).is_some_and(|t| t.focused(cx.ui)) {
+		hand_back(cx.st, cx.ui, &id);
+	}
 	// The agent omp shows: viewing it holds the cards open (opening them
 	// when it starts) and marks its card ([`mark`]).
 	let Header { agent, nested, exit } = viewing(doc, crate::view::composer_node(cx.st, doc));

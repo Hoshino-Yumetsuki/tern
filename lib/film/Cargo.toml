@@ -28,7 +28,6 @@ stencil-image.workspace = true
 stencil-math.workspace = true
 stencil-media.workspace = true
 stencil-os.workspace = true
-stencil-sys.workspace = true
 stencil-thread.workspace = true
 stencil-trace.workspace = true
 stencil-ui = { workspace = true, features = ["inspect"] }

@@ -36,8 +36,8 @@ pub use shell::{
 use stencil_i18n::LanguagePref;
 use stencil_kit::cell::CellAdjust;
 use stencil_math::Size;
+use stencil_os::user::Env;
 use stencil_settings::settings;
-use stencil_sys::user::Env;
 use stencil_term::{PromptStyle, prompt_bar::design::Parts};
 use stencil_termview::{FONT_RANGE, Keyboard};
 use stencil_window::{RenderOptions, grammar::Grammar};

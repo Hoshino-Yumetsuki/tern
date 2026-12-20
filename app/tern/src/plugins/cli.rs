@@ -605,7 +605,7 @@ fn clone(url: &str) -> io::Result<Scratch> {
 fn git() -> Command {
 	let mut git = Command::new("git");
 	// Settings › Plugins installs from the windowed `tern.exe` too.
-	stencil_sys::console::windowless(&mut git)
+	stencil_os::console::windowless(&mut git)
 		.env("GIT_TERMINAL_PROMPT", "0")
 		.stdin(Stdio::null());
 	git

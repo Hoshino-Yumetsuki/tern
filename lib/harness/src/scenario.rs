@@ -177,7 +177,7 @@
 //!   which runs [`Doc::paste`](stencil_window::Doc::paste) before a text
 //!   field's paste.
 //!
-//! The app's extensions bring words of their own (`stencil-system`'s
+//! The app's extensions bring words of their own (`stencil_window::system`'s
 //! `dialog`, `notification-click`, …; `stencil-spelling`'s `spelling`),
 //! which scenario files use like these ([`Command::Extension`]).
 

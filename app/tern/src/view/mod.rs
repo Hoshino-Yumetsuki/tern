@@ -441,7 +441,7 @@ pub struct Tern {
 	#[cfg(native)]
 	pub script:               world::Script,
 	/// Shell calls to the system (open files and links).
-	pub system:               stencil_system::System,
+	pub system:               stencil_window::system::System,
 	/// Quick pickers (interface style, go to directory, insert path, move
 	/// pane, send a selection to an agent).
 	pub picker:               picker::Picker,
@@ -858,7 +858,7 @@ impl Tern {
 			quit: false,
 			#[cfg(native)]
 			script: world::Script::default(),
-			system: stencil_system::System::default(),
+			system: stencil_window::system::System::default(),
 			picker: picker::Picker::default(),
 			agents_seen: Vec::new(),
 			complete: complete::Complete::default(),

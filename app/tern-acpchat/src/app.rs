@@ -343,8 +343,8 @@ struct Prompts {
 	/// steer to be answered, each with its own images; the follow-ups last
 	/// ([`prompts::enqueue`]).
 	queue:    Vec<Queued>,
-	/// The steer sent into the running turn, not answered yet. One at a
-	/// time: while it is out everything else queues behind it.
+	/// The `_session/steering` sent into the running turn, not answered yet.
+	/// One at a time: while it is out everything else queues behind it.
 	steering: Option<Steer>,
 	/// The last prompt sent.
 	sent:     Option<String>,

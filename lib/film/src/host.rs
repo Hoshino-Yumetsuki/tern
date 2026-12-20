@@ -18,7 +18,7 @@ use stencil_encoding::{
 	base64::{Engine as _, STANDARD},
 	hex,
 };
-use stencil_sys::fs::{open_no_follow, private_dirs, private_files};
+use stencil_os::fs::{open_no_follow, private_dirs, private_files};
 use tempfile::{NamedTempFile, TempDir};
 
 fn at(path: &Path) -> impl FnOnce(std::io::Error) -> Error + '_ {

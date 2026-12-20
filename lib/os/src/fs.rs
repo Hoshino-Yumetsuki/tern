@@ -345,7 +345,7 @@ mod tests {
 	/// `ERROR_PRIVILEGE_NOT_HELD`; with Developer Mode the link must be made.
 	#[test]
 	fn symlink_made_in_temp_dir() {
-		let dir = std::env::temp_dir().join(format!("stencil-sys-symlink-{}", std::process::id()));
+		let dir = std::env::temp_dir().join(format!("stencil-os-symlink-{}", std::process::id()));
 		std::fs::create_dir_all(&dir).unwrap();
 		let target = dir.join("target.txt");
 		std::fs::write(&target, "linked").unwrap();

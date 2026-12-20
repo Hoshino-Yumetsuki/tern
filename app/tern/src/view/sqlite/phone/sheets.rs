@@ -217,8 +217,8 @@ fn cell_closed(app: &mut Tern, id: u64) {
 		"sqlite.phone_sheets.discard_your_edit_to_value",
 		value = stencil_i18n::Arg::display(&(cell.name))
 	);
-	let message = stencil_system::MessageBox {
-		kind:     stencil_system::MessageKind::Question,
+	let message = stencil_window::system::MessageBox {
+		kind:     stencil_window::system::MessageKind::Question,
 		title:    Some(question.clone()),
 		message:  question,
 		detail:   Some(tr!("sqlite.phone_sheets.the_new_value_wasn_t_applied_to").into_owned()),
@@ -231,7 +231,7 @@ fn cell_closed(app: &mut Tern, id: u64) {
 		checkbox: None,
 	};
 	super::super::message_box_then(app, message, move |app, result| {
-		if matches!(result, stencil_system::DialogResult::Message { button: 0, .. }) {
+		if matches!(result, stencil_window::system::DialogResult::Message { button: 0, .. }) {
 			cell::discard(app, id);
 		} else {
 			open_cell(app, id, cell, sub);

@@ -45,7 +45,7 @@ pub fn options() -> GpuOptions {
 	// Tern at launch on iOS 18 and 26 (Metal crashed adding pipelines to it
 	// and saving it), so iOS rebuilds the ones it dropped instead.
 	#[cfg(any(windows, target_os = "linux", target_os = "android", target_os = "macos"))]
-	if let Some(root) = stencil_sys::user::Env::current().cache_dir("Tern") {
+	if let Some(root) = stencil_os::user::Env::current().cache_dir("Tern") {
 		stencil_ui::gfx::set_shader_cache(shader_cache(&root.join(SHADERS), crate::VERSION));
 	}
 	#[cfg(target_os = "linux")]

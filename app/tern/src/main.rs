@@ -77,7 +77,7 @@
 //! were given (pipes, or the console `tern.com` hands down: the launcher in
 //! `app/tern-console` that a typed `tern` runs, which waits for them);
 //! run as `tern.exe` from a console without any, they borrow that console
-//! (`stencil_sys::console::attach_parent`). A window opened through
+//! (`stencil_os::console::attach_parent`). A window opened through
 //! `tern.com` in a console is handed to a fresh `tern.exe` (`hand_off`), so
 //! the console gets its prompt back and closing it leaves the window open;
 //! typed anywhere else, `tern.com` waits for nothing and the `tern.exe` it
@@ -221,7 +221,7 @@ fn main() -> ExitCode {
 		// alone, not the daemon, windows and shells it starts.
 		unsafe { std::env::remove_var(LAUNCHER_ENV) };
 		if command.as_deref().is_some_and(is_command_line) {
-			stencil_sys::console::attach_parent();
+			stencil_os::console::attach_parent();
 		} else if let Some(launcher) = launcher {
 			if launcher != DETACHED && hand_off() {
 				return ExitCode::SUCCESS;

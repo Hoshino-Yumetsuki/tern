@@ -43,7 +43,7 @@
 //!
 //! After every frame's settle the session lends each document to the app's
 //! extensions with the headless clipboard
-//! ([`Extension::synced`](stencil_window::Extension::synced); `stencil-system`
+//! ([`Extension::synced`](stencil_window::Extension::synced); `stencil_window::system`
 //! records the document's system requests there). Like a window, a session
 //! splits `--open-url` / `--open-file` out of its arguments and hands them
 //! to the main document's extensions as `OpenUrl` / `OpenFiles` host events

@@ -94,8 +94,6 @@ tern-surface = { path = "app/tern-surface" }
 stencil-svg = { path = "lib/svg" }
 stencil-svg-gfx = { path = "lib/svg-gfx" }
 stencil-xml = { path = "lib/xml" }
-stencil-system = { path = "lib/system" }
-stencil-sys = { path = "lib/sys" }
 stencil-term = { path = "lib/term" }
 stencil-termview = { path = "lib/termview" }
 tern-icons = { path = "app/tern-icons" }

@@ -301,7 +301,7 @@ impl<D: Doc> Extension<D> for Devtools {
 pub(crate) fn extensions() -> Extensions<Front> {
 	let extensions = Extensions::default().with(Chrome::default());
 	#[cfg(any(desktop, feature = "sources"))]
-	let extensions = extensions.with(stencil_system::Integration::default());
+	let extensions = extensions.with(stencil_window::system::Integration::default());
 	extensions
 }
 
@@ -326,7 +326,8 @@ const TITLE_ATTR: &str = "data-window-title";
 
 impl Doc for Front {
 	#[cfg(any(desktop, feature = "sources"))]
-	const SERVICES: &'static [stencil_window::Service] = &[stencil_system::service::<Self>()];
+	const SERVICES: &'static [stencil_window::Service] =
+		&[stencil_window::system::service::<Self>()];
 
 	fn ui(&mut self) -> &mut Document {
 		&mut self.ui
@@ -378,7 +379,7 @@ impl Doc for Front {
 		for effect in self.take_effects() {
 			#[cfg(any(target_os = "macos", windows))]
 			{
-				let system = stencil_system::HasSystem::system(self);
+				let system = stencil_window::system::HasSystem::system(self);
 				match effect {
 					Effect::Reveal(path) => system.reveal_path(path),
 					Effect::Open(url) => system.open_url(url),

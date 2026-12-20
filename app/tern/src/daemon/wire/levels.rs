@@ -191,13 +191,25 @@ use super::*;
 /// 87: windows send a plugin's host half messages and hear its answers
 /// ([`Request::PluginMessage`], [`Reply::PluginAnswer`],
 /// [`PLUGIN_MESSAGE_LEVEL`]).
+/// 88: windows keep an `md`'s links of the schemes it claims and send their
+/// clicks to its program (the surface feature `links`), which daemons leave
+/// out while a window below [`LINKS_LEVEL`] is attached.
 ///
 /// Bumped when a message, a field or a value is added, or a peer starts
 /// relying on new behavior, never a gate: peers of different levels serve
 /// each other, skipping what they do not know (the compatibility notes in
 /// `proto/daemon.proto`), and a window compares the daemon's to tell the
 /// user it is behind.
-pub const VERSION: u32 = 87;
+pub const VERSION: u32 = 88;
+
+/// The first level whose windows draw an `md`'s links of the schemes it
+/// claims and send their clicks to its program (the surface feature
+/// `links`).
+///
+/// An older one draws them as their text, so while one is attached daemons
+/// leave `links` out of what they tell programs, which then show what the
+/// links would open some other way.
+pub const LINKS_LEVEL: u32 = 88;
 
 /// The first level that watches git summaries for remote pane headers.
 pub const GIT_SUMMARY_LEVEL: u32 = 85;

@@ -1237,7 +1237,7 @@ fn omp_folder(doc: &mut Document, prefs: kit::Prefs, model: &TernPrefsModel, sec
 	use crate::view::git::pathpick;
 
 	let value = model.settings.omp_dir.clone();
-	let home = stencil_sys::user::home();
+	let home = stencil_os::user::home();
 	let automatic = crate::themes::Source::automatic();
 	let placeholder = automatic
 		.as_ref()

@@ -70,7 +70,7 @@ pub fn dir() -> Option<PathBuf> {
 		return overridden;
 	}
 	if cfg!(not(hosts)) {
-		return stencil_sys::user::home().map(|home| home.join("Documents").join("Plugins"));
+		return stencil_os::user::home().map(|home| home.join("Documents").join("Plugins"));
 	}
 	crate::settings::config_dir().map(|dir| dir.join("plugins"))
 }

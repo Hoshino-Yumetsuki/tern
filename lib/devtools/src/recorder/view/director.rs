@@ -12,9 +12,9 @@ pub(super) use script::Mark;
 use stencil_i18n::tr;
 use stencil_icons::Icon;
 use stencil_kit::{ContinuousSlider, ContinuousSliderAction, ContinuousSliderHandle};
-use stencil_system::{DialogResult, FileFilter, SaveDialog, System};
 use stencil_thread::Wake;
 use stencil_ui::{Document, EventKind, ImageKey, NodeId, PaintCx, Painted, Tag, gfx, ui};
+use stencil_window::system::{DialogResult, FileFilter, SaveDialog, System};
 
 use super::{Panel, Row, choices};
 use crate::{

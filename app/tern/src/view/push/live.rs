@@ -25,7 +25,7 @@
 //! window does not hear the host's numbers, so both count the same way, in
 //! Unix milliseconds that only grow ([`next_seq`]).
 
-use stencil_system::{LiveActivity, LiveActivityEnd};
+use stencil_window::system::{LiveActivity, LiveActivityEnd};
 
 use super::acknowledged;
 use crate::{
